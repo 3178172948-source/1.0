@@ -1,0 +1,3469 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>此刻地图 - MomentMap</title>
+    <style>
+        /* ==================== 全局样式 ==================== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            height: 100%;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+            background: #021024;
+            touch-action: pan-x pan-y;
+        }
+
+        /* ==================== 登录界面 ==================== */
+        .login-box {
+            background: white;
+            padding: 30px 20px;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            width: 90%;
+            max-width: 400px;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .login-box h1 {
+            text-align: center;
+            color: #021024;
+            margin-bottom: 25px;
+            font-size: 24px;
+        }
+
+        .login-box input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #c1e8ff;
+            border-radius: 10px;
+            font-size: 16px;
+            margin-bottom: 15px;
+        }
+
+        .verify-code-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .verify-code-row input {
+            flex: 1;
+            margin-bottom: 0;
+        }
+
+        .verify-code-row button {
+            padding: 12px 15px;
+            background: #5483B3;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 14px;
+            white-space: nowrap;
+            min-width: 90px;
+        }
+
+        .verify-code-row button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .login-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #5483B3 0%, #052659 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            cursor: pointer;
+        }
+
+        /* ==================== 在线人数显示 ==================== */
+        .online-badge {
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 6px 12px;
+            border-radius: 20px;
+            z-index: 1000;
+            font-size: 13px;
+            color: #052659;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .online-count {
+            color: #32CD32;
+            font-weight: bold;
+        }
+
+        /* ==================== 主界面 ==================== */
+        #mainScreen {
+            display: none;
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+
+        #map {
+            width: 100%;
+            height: 100%;
+        }
+
+        .profile-btn {
+            position: fixed;
+            top: 15px;
+            right: 15px;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: white;
+            border: 3px solid #5483B3;
+            cursor: pointer;
+            z-index: 1000;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+        }
+
+        .local-area-btn {
+            position: fixed;
+            bottom: 80px;
+            right: 20px;
+            width: 55px;
+            height: 55px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #5483B3 0%, #052659 100%);
+            color: white;
+            border: none;
+            cursor: pointer;
+            z-index: 1000;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            font-size: 22px;
+        }
+
+        /* ==================== 个人界面 ==================== */
+        #profileScreen {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #c1e8ff 0%, #7da0ca 100%);
+            z-index: 9000;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        #profileScreen.has-background {
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+
+        .back-btn {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            background: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 15px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            z-index: 10;
+        }
+
+        .profile-header {
+            padding: 70px 20px 25px;
+            text-align: center;
+        }
+
+        .profile-avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: white;
+            margin: 0 auto 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            border: 4px solid #5483B3;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            cursor: pointer;
+            overflow: hidden;
+        }
+
+        .profile-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .profile-info {
+            color: #021024;
+        }
+
+        .profile-nickname {
+            font-size: 22px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .profile-id {
+            font-size: 13px;
+            color: #052659;
+        }
+
+        .profile-actions {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin: 25px 0;
+            flex-wrap: wrap;
+        }
+
+        .profile-action-btn {
+            padding: 8px 25px;
+            background: white;
+            border: 2px solid #5483B3;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 15px;
+            color: #052659;
+        }
+
+        .profile-tabs {
+            display: flex;
+            justify-content: space-around;
+            background: white;
+            padding: 12px 0;
+            border-radius: 20px 20px 0 0;
+            margin: 0 10px;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .profile-tab {
+            padding: 8px 12px;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            color: #052659;
+            white-space: nowrap;
+            flex-shrink: 0;
+            font-size: 14px;
+        }
+
+        .profile-tab.active {
+            border-bottom-color: #5483B3;
+            color: #5483B3;
+            font-weight: bold;
+        }
+
+        .profile-content {
+            background: white;
+            min-height: 300px;
+            padding: 15px;
+            margin: 0 10px 20px;
+            border-radius: 10px;
+        }
+
+        .profile-search {
+            padding: 10px 15px;
+            background: white;
+            margin: 0 10px 10px;
+            border-radius: 10px;
+            display: none;
+        }
+
+        .profile-search.active {
+            display: block;
+        }
+
+        .profile-search input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #c1e8ff;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .post-item {
+            padding: 12px;
+            background: #f8f9fa;
+            margin-bottom: 10px;
+            border-radius: 10px;
+            cursor: pointer;
+            border-left: 3px solid #5483B3;
+        }
+
+        .post-item:hover {
+            background: #e9ecef;
+        }
+
+        .post-item-title {
+            font-weight: bold;
+            color: #021024;
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+
+        .post-item-content {
+            color: #7da0ca;
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+
+        .post-item-time {
+            color: #999;
+            font-size: 11px;
+        }
+
+        .top-right-btns {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            display: flex;
+            gap: 8px;
+            z-index: 10;
+        }
+
+        .icon-btn {
+            width: 38px;
+            height: 38px;
+            background: white;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 18px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        /* ==================== 局域界面 ==================== */
+        #localScreen {
+            display: none;
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+
+        #localMap {
+            width: 100%;
+            height: 100%;
+        }
+
+        .local-back-btn {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: white;
+            border: 2px solid #5483B3;
+            cursor: pointer;
+            z-index: 1000;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .local-actions {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 1000;
+        }
+
+        .local-action-btn {
+            width: 55px;
+            height: 55px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            color: white;
+        }
+
+        .publish-btn {
+            background: linear-gradient(135deg, #5483B3 0%, #052659 100%);
+        }
+
+        .discover-btn {
+            background: linear-gradient(135deg, #7da0ca 0%, #5483B3 100%);
+        }
+
+        /* ==================== 气泡样式 ==================== */
+        .bubble {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            animation: bubble-pulse 2s infinite;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 11px;
+        }
+
+        @keyframes bubble-pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .bubble-recommend { background: #FF4444; }
+        .bubble-help { background: #FFD700; }
+        .bubble-team { background: #4169E1; }
+        .bubble-warning { background: #9932CC; }
+        .bubble-group { background: #32CD32; }
+        .bubble-news { background: #FF69B4; }
+
+        /* ==================== 气泡摘要卡片 ==================== */
+        .bubble-preview-card {
+            position: fixed;
+            bottom: 90px;
+            left: 5%;
+            right: 5%;
+            background: white;
+            border-radius: 15px;
+            padding: 15px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+            z-index: 1001;
+            display: none;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .bubble-preview-card .close-preview {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            width: 28px;
+            height: 28px;
+            background: rgba(0, 0, 0, 0.5);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 18px;
+            line-height: 28px;
+            z-index: 10;
+        }
+
+        .bubble-preview-card.active {
+            display: block;
+            animation: slideUp 0.3s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .preview-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .preview-avatar {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: #5483B3;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .preview-title {
+            font-weight: bold;
+            color: #021024;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+
+        .preview-content {
+            color: #052659;
+            font-size: 13px;
+            line-height: 1.4;
+            margin-bottom: 10px;
+            max-height: 60px;
+            overflow: hidden;
+        }
+
+        .preview-detail-btn {
+            width: 100%;
+            padding: 10px;
+            background: #5483B3;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        /* ==================== 群聊预览卡片 ==================== */
+        .group-preview-card {
+            position: fixed;
+            bottom: 90px;
+            left: 5%;
+            right: 5%;
+            background: white;
+            border-radius: 15px;
+            padding: 15px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+            z-index: 1001;
+            display: none;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .group-preview-card .close-preview {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            width: 28px;
+            height: 28px;
+            background: rgba(0, 0, 0, 0.5);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 18px;
+            line-height: 28px;
+            z-index: 10;
+        }
+
+        .group-preview-card.active {
+            display: block;
+            animation: slideUp 0.3s ease-out;
+        }
+
+        .group-info {
+            margin-bottom: 15px;
+        }
+
+        .group-name {
+            font-weight: bold;
+            color: #021024;
+            font-size: 15px;
+            margin-bottom: 8px;
+        }
+
+        .group-online {
+            color: #7da0ca;
+            font-size: 12px;
+        }
+
+        .join-group-btn {
+            width: 100%;
+            padding: 10px;
+            background: #5483B3;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        /* ==================== 弹窗通用样式 ==================== */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.6);
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            padding: 25px 20px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 85vh;
+            overflow-y: auto;
+            position: relative;
+            margin: 20px auto;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            background: #f0f0f0;
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 18px;
+        }
+
+        /* ==================== 定位选择界面 ==================== */
+        .location-select {
+            padding: 15px 0;
+        }
+
+        .location-select h2 {
+            color: #021024;
+            margin-bottom: 18px;
+            font-size: 20px;
+        }
+
+        .location-select h3 {
+            color: #052659;
+            margin-bottom: 10px;
+            font-size: 15px;
+        }
+
+        .location-select input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #c1e8ff;
+            border-radius: 10px;
+            font-size: 15px;
+            margin-bottom: 12px;
+        }
+
+        .location-suggestions {
+            max-height: 180px;
+            overflow-y: auto;
+            margin-bottom: 12px;
+        }
+
+        .suggestion-item {
+            padding: 10px;
+            background: #f8f9fa;
+            margin-bottom: 6px;
+            border-radius: 8px;
+            cursor: pointer;
+            border-left: 3px solid #5483B3;
+            font-size: 14px;
+        }
+
+        .range-options {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-top: 15px;
+        }
+
+        .range-option {
+            padding: 12px;
+            border: 2px solid #5483B3;
+            border-radius: 10px;
+            text-align: center;
+            cursor: pointer;
+            background: white;
+            color: #052659;
+            font-size: 14px;
+        }
+
+        .range-option.selected {
+            background: #5483B3;
+            color: white;
+        }
+
+        .confirm-btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #5483B3 0%, #052659 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 17px;
+            cursor: pointer;
+            margin-top: 18px;
+        }
+
+        /* ==================== 发布界面 ==================== */
+        .publish-screen h2 {
+            color: #021024;
+            margin-bottom: 18px;
+            font-size: 20px;
+        }
+
+        .tag-group {
+            margin-bottom: 18px;
+        }
+
+        .tag-group h3 {
+            color: #052659;
+            margin-bottom: 10px;
+            font-size: 15px;
+        }
+
+        .tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .tag {
+            padding: 7px 14px;
+            border: 2px solid #7da0ca;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 13px;
+            background: white;
+            color: #052659;
+        }
+
+        .tag.selected {
+            background: #5483B3;
+            color: white;
+            border-color: #5483B3;
+        }
+
+        .publish-screen textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #c1e8ff;
+            border-radius: 10px;
+            font-size: 15px;
+            min-height: 120px;
+            margin-top: 12px;
+            resize: vertical;
+        }
+
+        .publish-screen input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #c1e8ff;
+            border-radius: 10px;
+            font-size: 15px;
+            margin-bottom: 12px;
+        }
+
+        .duration-select {
+            margin-top: 12px;
+        }
+
+        .duration-select select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #c1e8ff;
+            border-radius: 10px;
+            font-size: 15px;
+        }
+
+        .privacy-toggle {
+            margin-top: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #052659;
+            font-size: 14px;
+        }
+
+        /* ==================== 位置选择（新增） ==================== */
+        .location-input-group {
+            margin-top: 15px;
+        }
+
+        .location-method {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .location-method button {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid #5483B3;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            color: #052659;
+        }
+
+        .location-method button.active {
+            background: #5483B3;
+            color: white;
+        }
+
+        /* ==================== 帖子详情 ==================== */
+        .post-detail {
+            padding: 15px 0;
+        }
+
+        .post-detail h2 {
+            color: #021024;
+            margin-bottom: 12px;
+            font-size: 18px;
+        }
+
+        .post-content {
+            color: #052659;
+            line-height: 1.6;
+            margin: 12px 0;
+            font-size: 14px;
+        }
+
+        .post-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 18px;
+            padding-top: 18px;
+            border-top: 1px solid #c1e8ff;
+            flex-wrap: wrap;
+        }
+
+        .post-action-btn {
+            padding: 8px 15px;
+            border: 2px solid #5483B3;
+            background: white;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 13px;
+            color: #052659;
+        }
+
+        /* ==================== 状态选择弹窗 ==================== */
+        .status-options {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-top: 18px;
+        }
+
+        .status-option {
+            padding: 18px;
+            border: 2px solid #7da0ca;
+            border-radius: 15px;
+            text-align: center;
+            cursor: pointer;
+            background: white;
+            color: #052659;
+        }
+
+        .status-option.selected {
+            background: #5483B3;
+            color: white;
+            border-color: #5483B3;
+        }
+
+        /* ==================== 聊天室 ==================== */
+        .chatroom {
+            display: flex;
+            flex-direction: column;
+            height: 450px;
+        }
+
+        .chatroom-header {
+            padding: 12px;
+            background: #5483B3;
+            color: white;
+            border-radius: 15px 15px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chatroom-messages {
+            flex: 1;
+            padding: 12px;
+            overflow-y: auto;
+            background: #f8f9fa;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .chat-message {
+            padding: 10px;
+            margin-bottom: 8px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .chat-message .nickname {
+            font-weight: bold;
+            color: #5483B3;
+            margin-bottom: 5px;
+            font-size: 13px;
+        }
+
+        .chat-message .content {
+            color: #052659;
+            font-size: 14px;
+        }
+
+        .chatroom-input {
+            display: flex;
+            padding: 12px;
+            background: white;
+            border-radius: 0 0 15px 15px;
+            border-top: 1px solid #c1e8ff;
+            gap: 8px;
+        }
+
+        .chatroom-input input {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid #c1e8ff;
+            border-radius: 10px;
+            font-size: 14px;
+        }
+
+        .chatroom-input button {
+            padding: 10px 18px;
+            background: #5483B3;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        /* ==================== VIP ==================== */
+        .vip-benefits {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-top: 18px;
+        }
+
+        .vip-benefit {
+            padding: 18px;
+            background: linear-gradient(135deg, #c1e8ff 0%, #7da0ca 100%);
+            border-radius: 15px;
+            text-align: center;
+            color: #021024;
+        }
+
+        .vip-benefit h4 {
+            margin-bottom: 8px;
+            font-size: 15px;
+        }
+
+        .vip-benefit p {
+            font-size: 12px;
+        }
+
+        /* ==================== 收件箱 ==================== */
+        .inbox-tabs {
+            display: flex;
+            border-bottom: 2px solid #c1e8ff;
+            margin-bottom: 18px;
+            gap: 8px;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .inbox-tab {
+            flex: 1;
+            padding: 12px;
+            text-align: center;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            white-space: nowrap;
+            color: #052659;
+            font-size: 14px;
+            min-width: 80px;
+        }
+
+        .inbox-tab.active {
+            border-bottom-color: #5483B3;
+            color: #5483B3;
+            font-weight: bold;
+        }
+
+        .friend-item {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            background: #f8f9fa;
+            margin-bottom: 8px;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        .friend-item:hover {
+            background: #e9ecef;
+        }
+
+        .friend-avatar {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: #5483B3;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 18px;
+            margin-right: 12px;
+        }
+
+        .friend-info {
+            flex: 1;
+        }
+
+        .friend-name {
+            font-weight: bold;
+            color: #021024;
+            font-size: 14px;
+            margin-bottom: 3px;
+        }
+
+        .friend-status {
+            color: #7da0ca;
+            font-size: 12px;
+        }
+
+        .friend-selector {
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+
+        .friend-selector-item {
+            display: flex;
+            align-items: center;
+            padding: 8px;
+            margin-bottom: 5px;
+        }
+
+        .friend-selector-item input[type="checkbox"] {
+            margin-right: 10px;
+            width: 18px;
+            height: 18px;
+        }
+
+        .settings-list {
+            padding: 10px 0;
+        }
+
+        .settings-item {
+            padding: 13px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            cursor: pointer;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 14px;
+        }
+
+        .settings-item:hover {
+            background: #e9ecef;
+        }
+
+        /* ==================== 响应式设计 ==================== */
+        @media (max-width: 768px) {
+            .login-box {
+                width: 85%;
+                padding: 25px 18px;
+            }
+
+            .login-box h1 {
+                font-size: 22px;
+            }
+
+            .range-options {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .status-options {
+                grid-template-columns: 1fr;
+            }
+
+            .vip-benefits {
+                grid-template-columns: 1fr;
+            }
+
+            .modal-content {
+                width: 95%;
+                padding: 20px 15px;
+            }
+
+            .profile-header {
+                padding: 65px 15px 20px;
+            }
+
+            .profile-avatar {
+                width: 70px;
+                height: 70px;
+                font-size: 35px;
+            }
+
+            .profile-nickname {
+                font-size: 20px;
+            }
+
+            .profile-tabs {
+                font-size: 13px;
+            }
+
+            .tag {
+                font-size: 12px;
+                padding: 6px 12px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .online-badge {
+                font-size: 12px;
+                padding: 5px 10px;
+            }
+
+            .profile-btn {
+                width: 40px;
+                height: 40px;
+                font-size: 20px;
+            }
+
+            .local-area-btn {
+                width: 50px;
+                height: 50px;
+                font-size: 20px;
+                bottom: 70px;
+            }
+
+            .bubble {
+                width: 32px;
+                height: 32px;
+                font-size: 10px;
+            }
+
+            .chatroom {
+                height: 400px;
+            }
+        }
+
+        /* ==================== 网络状态提示 ==================== */
+        .network-status {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 20px;
+            z-index: 10000;
+            font-size: 14px;
+            display: none;
+        }
+
+        .network-status.show {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="network-status" id="networkStatus">正在连接服务器...</div>
+
+    <div class="online-badge" id="onlineBadge" style="display: none;">
+        在线: <span class="online-count" id="onlineCount">0</span>
+    </div>
+
+    <!-- ==================== 登录界面 ==================== -->
+    <div id="loginScreen">
+        <div class="login-box">
+            <h1>🗺️ 此刻地图</h1>
+            <input type="tel" id="phoneInput" placeholder="请输入手机号" maxlength="11">
+            <div class="verify-code-row">
+                <input type="text" id="codeInput" placeholder="验证码" maxlength="6">
+                <button id="getCodeBtn">获取验证码</button>
+            </div>
+            <button class="login-btn" id="loginBtn">登录</button>
+        </div>
+    </div>
+
+    <!-- ==================== 主界面 ==================== -->
+    <div id="mainScreen">
+        <div id="map"></div>
+        <div class="profile-btn" id="profileBtn">👤</div>
+        <button class="local-area-btn" id="localAreaBtn">📍</button>
+    </div>
+
+    <!-- ==================== 个人界面 ==================== -->
+    <div id="profileScreen">
+        <button class="back-btn" id="profileBackBtn">← 返回</button>
+        <div class="top-right-btns">
+            <button class="icon-btn" id="inboxBtn">📬</button>
+            <button class="icon-btn" id="settingsBtn">⚙️</button>
+        </div>
+
+        <div class="profile-header">
+            <div class="profile-avatar" id="profileAvatar">👤</div>
+            <div class="profile-info">
+                <div class="profile-nickname" id="profileNickname">用户昵称</div>
+                <div class="profile-id" id="profileId">ID: 123456</div>
+            </div>
+        </div>
+
+        <div class="profile-actions">
+            <button class="profile-action-btn" id="statusBtn">状态</button>
+            <button class="profile-action-btn" id="vipBtn">会员中心</button>
+        </div>
+
+        <div class="profile-tabs">
+            <div class="profile-tab active" data-tab="posts">我发布的</div>
+            <div class="profile-tab" data-tab="likes">点赞</div>
+            <div class="profile-tab" data-tab="favorites">收藏</div>
+            <div class="profile-tab" data-tab="comments">评论</div>
+            <div class="profile-tab" data-tab="history">浏览记录</div>
+            <div class="profile-tab" data-tab="search">搜索</div>
+        </div>
+
+        <div class="profile-search" id="profileSearch">
+            <input type="text" id="profileSearchInput" placeholder="搜索帖子关键词...">
+        </div>
+
+        <div class="profile-content" id="profileContent">
+            <p style="color: #7da0ca; text-align: center; padding: 40px 0;">暂无内容</p>
+        </div>
+    </div>
+
+    <!-- ==================== 局域界面 ==================== -->
+    <div id="localScreen">
+        <div id="localMap"></div>
+        <div class="profile-btn" id="localProfileBtn">👤</div>
+        <button class="local-back-btn" id="localBackBtn">←</button>
+        <div class="local-actions">
+            <button class="local-action-btn publish-btn" id="publishBtn">发布</button>
+            <button class="local-action-btn discover-btn" id="discoverBtn">发现</button>
+        </div>
+    </div>
+
+    <!-- ==================== 气泡摘要卡片 ==================== -->
+    <div class="bubble-preview-card" id="bubblePreviewCard">
+        <button class="close-preview" onclick="closeBubblePreview()">×</button>
+        <div class="preview-header">
+            <div class="preview-avatar" id="previewAvatar" onclick="visitUserProfile()">👤</div>
+            <div>
+                <div id="previewNickname" style="color: #021024; font-weight: bold; font-size: 13px;"></div>
+                <div id="previewTime" style="color: #7da0ca; font-size: 11px;"></div>
+            </div>
+        </div>
+        <div id="previewTitle" class="preview-title"></div>
+        <div id="previewContent" class="preview-content"></div>
+        <button class="preview-detail-btn" id="viewDetailBtn">查看详情</button>
+    </div>
+
+    <!-- ==================== 群聊预览卡片 ==================== -->
+    <div class="group-preview-card" id="groupPreviewCard">
+        <button class="close-preview" onclick="closeGroupPreview()">×</button>
+        <div class="group-info">
+            <div class="group-name" id="groupPreviewName"></div>
+            <div class="group-online" id="groupPreviewOnline"></div>
+        </div>
+        <button class="join-group-btn" id="joinGroupBtn">加入聊天室</button>
+    </div>
+
+    <!-- ==================== 定位选择弹窗 ==================== -->
+    <div id="locationModal" class="modal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('locationModal')">×</button>
+            <div class="location-select">
+                <h2>选择位置</h2>
+                <input type="text" id="locationInput" placeholder="搜索地点或活动">
+                <div id="locationSuggestions" class="location-suggestions"></div>
+                <h3>选择范围</h3>
+                <div class="range-options">
+                    <div class="range-option" data-range="100">100米</div>
+                    <div class="range-option" data-range="500">500米</div>
+                    <div class="range-option selected" data-range="1000">1千米</div>
+                    <div class="range-option" data-range="2000">2千米</div>
+                    <div class="range-option" data-range="3000">3千米</div>
+                    <div class="range-option" data-range="4000">4千米</div>
+                </div>
+                <button class="confirm-btn" id="confirmLocationBtn">确认进入</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 筛选弹窗 ==================== -->
+    <div id="filterModal" class="modal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('filterModal')">×</button>
+            <div class="location-select">
+                <h2>筛选气泡</h2>
+                
+                <div class="tag-group">
+                    <h3>活动类型（可多选）</h3>
+                    <div class="tags" id="filterActivityTags">
+                        <div class="tag" data-tag="nature">自然风景</div>
+                        <div class="tag" data-tag="exhibition">展览演出</div>
+                        <div class="tag" data-tag="sports">体育活动</div>
+                        <div class="tag" data-tag="food">好吃好喝</div>
+                        <div class="tag" data-tag="culture">人文历史</div>
+                        <div class="tag" data-tag="other">其他</div>
+                    </div>
+                </div>
+
+                <div class="tag-group">
+                    <h3>气泡类型（可多选）</h3>
+                    <div class="tags" id="filterBubbleTags">
+                        <div class="tag" data-tag="recommend">推荐</div>
+                        <div class="tag" data-tag="help">求助</div>
+                        <div class="tag" data-tag="team">组队</div>
+                        <div class="tag" data-tag="group">建群</div>
+                        <div class="tag" data-tag="warning">避雷</div>
+                        <div class="tag" data-tag="news">见闻</div>
+                    </div>
+                </div>
+
+                <button class="confirm-btn" id="confirmFilterBtn">确认筛选</button>
+                <button class="confirm-btn" id="clearFilterBtn" style="background: #7da0ca; margin-top: 10px;">清除筛选</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 发布弹窗 ==================== -->
+    <div id="publishModal" class="modal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('publishModal')">×</button>
+            <div class="publish-screen">
+                <h2>发布气泡</h2>
+
+                <div class="tag-group">
+                    <h3>活动类型（可多选，可不选）</h3>
+                    <div class="tags" id="publishActivityTags">
+                        <div class="tag" data-tag="nature">自然风景</div>
+                        <div class="tag" data-tag="exhibition">展览演出</div>
+                        <div class="tag" data-tag="sports">体育活动</div>
+                        <div class="tag" data-tag="food">好吃好喝</div>
+                        <div class="tag" data-tag="culture">人文历史</div>
+                        <div class="tag" data-tag="other">其他</div>
+                    </div>
+                </div>
+
+                <div class="tag-group">
+                    <h3>气泡类型（必选，只能选一个）</h3>
+                    <div class="tags" id="publishBubbleTags">
+                        <div class="tag" data-tag="recommend">推荐</div>
+                        <div class="tag" data-tag="help">求助</div>
+                        <div class="tag" data-tag="team">组队</div>
+                        <div class="tag" data-tag="group">建群</div>
+                        <div class="tag" data-tag="warning">避雷</div>
+                        <div class="tag" data-tag="news">见闻</div>
+                    </div>
+                </div>
+
+                <div id="normalPublishForm" style="display: none;">
+                    <input type="text" id="postTitle" placeholder="标题（必填）" required>
+                    <textarea id="postContent" placeholder="分享你的此刻...（选填）"></textarea>
+                    <input type="file" id="postImages" accept="image/*" multiple>
+                    
+                    <!-- 位置选择 -->
+                    <div class="location-input-group">
+                        <h3 style="color: #052659; margin-bottom: 10px; font-size: 15px;">发布位置</h3>
+                        <div class="location-method">
+                            <button type="button" id="useCurrentLocationBtn" class="active">使用当前位置</button>
+                            <button type="button" id="useManualLocationBtn">手动输入地址</button>
+                        </div>
+                        <input type="text" id="manualLocationInput" placeholder="请输入地址（距离不超过800米）" style="display: none;">
+                        <div id="manualLocationSuggestions" class="location-suggestions" style="display: none;"></div>
+                        <div id="selectedLocationDisplay" style="margin-top: 10px; padding: 10px; background: #f8f9fa; border-radius: 8px; font-size: 13px; color: #052659;">
+                            📍 当前位置
+                        </div>
+                    </div>
+
+                    <div class="duration-select">
+                        <label style="color: #052659;">气泡持续时间：</label>
+                        <select id="bubbleDuration">
+                            <option value="300">5分钟</option>
+                            <option value="1800">30分钟</option>
+                            <option value="3600">1小时</option>
+                            <option value="10800">3小时</option>
+                            <option value="21600">6小时</option>
+                            <option value="86400">24小时</option>
+                        </select>
+                    </div>
+
+                    <div class="privacy-toggle">
+                        <input type="checkbox" id="privatePost">
+                        <label>设为私密（永久保存）</label>
+                    </div>
+                </div>
+
+                <div id="groupPublishForm" style="display: none;">
+                    <input type="text" id="groupName" placeholder="聊天室名称（必填）">
+                    
+                    <!-- 群聊位置选择 -->
+                    <div class="location-input-group">
+                        <h3 style="color: #052659; margin-bottom: 10px; font-size: 15px;">发布位置</h3>
+                        <div class="location-method">
+                            <button type="button" id="groupUseCurrentLocationBtn" class="active">使用当前位置</button>
+                            <button type="button" id="groupUseManualLocationBtn">手动输入地址</button>
+                        </div>
+                        <input type="text" id="groupManualLocationInput" placeholder="请输入地址（距离不超过800米）" style="display: none;">
+                        <div id="groupManualLocationSuggestions" class="location-suggestions" style="display: none;"></div>
+                        <div id="groupSelectedLocationDisplay" style="margin-top: 10px; padding: 10px; background: #f8f9fa; border-radius: 8px; font-size: 13px; color: #052659;">
+                            📍 当前位置
+                        </div>
+                    </div>
+                </div>
+
+                <button class="confirm-btn" id="confirmPublishBtn">发布</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 帖子详情弹窗 ==================== -->
+    <div id="postDetailModal" class="modal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('postDetailModal')">×</button>
+            <div class="post-detail">
+                <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 15px;">
+                    <div id="detailAvatar" style="width: 45px; height: 45px; border-radius: 50%; background: #5483B3; display: flex; align-items: center; justify-content: center; color: white; font-size: 20px; cursor: pointer;" onclick="visitUserProfile()">👤</div>
+                    <div>
+                        <div id="detailNickname" style="font-weight: bold; color: #021024; font-size: 14px;">用户昵称</div>
+                        <div id="detailTime" style="font-size: 11px; color: #7da0ca;">2分钟前</div>
+                    </div>
+                </div>
+
+                <h2 id="postDetailTitle">帖子标题</h2>
+                <div id="postDetailImages" class="post-images"></div>
+                <div id="postDetailContent" class="post-content"></div>
+
+                <div class="post-actions">
+                    <button class="post-action-btn" id="likeBtn">👍 点赞</button>
+                    <button class="post-action-btn" id="collectBtn">⭐ 收藏</button>
+                    <button class="post-action-btn" id="commentBtn">💬 评论</button>
+                    <button class="post-action-btn" id="shareBtn">📤 转发</button>
+                    <button class="post-action-btn" id="chatBtn">💌 私聊</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 状态选择弹窗 ==================== -->
+    <div id="statusModal" class="modal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('statusModal')">×</button>
+            <div class="location-select">
+                <h2>选择状态</h2>
+                <div class="status-options">
+                    <div class="status-option" data-status="free">
+                        <div style="font-size: 28px; margin-bottom: 8px;">🎉</div>
+                        <div>空闲可约</div>
+                    </div>
+                    <div class="status-option" data-status="onway">
+                        <div style="font-size: 28px; margin-bottom: 8px;">🚶</div>
+                        <div>正在路上</div>
+                    </div>
+                    <div class="status-option" data-status="active">
+                        <div style="font-size: 28px; margin-bottom: 8px;">🎪</div>
+                        <div>活动ing</div>
+                    </div>
+                    <div class="status-option" data-status="helpful">
+                        <div style="font-size: 28px; margin-bottom: 8px;">🤝</div>
+                        <div>乐于助人</div>
+                    </div>
+                    <div class="status-option" data-status="seeking">
+                        <div style="font-size: 28px; margin-bottom: 8px;">👥</div>
+                        <div>寻找同伴</div>
+                    </div>
+                    <div class="status-option" data-status="busy">
+                        <div style="font-size: 28px; margin-bottom: 8px;">🔕</div>
+                        <div>暂时勿扰</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== VIP弹窗 ==================== -->
+    <div id="vipModal" class="modal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('vipModal')">×</button>
+            <div class="location-select">
+                <h2>会员中心</h2>
+                <div style="text-align: center; padding: 25px; background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%); border-radius: 15px; margin: 18px 0;">
+                    <div style="font-size: 42px; margin-bottom: 8px;">👑</div>
+                    <div style="font-size: 22px; font-weight: bold; color: white;">VIP会员</div>
+                </div>
+
+                <div class="vip-benefits">
+                    <div class="vip-benefit">
+                        <h4>🚫 去除广告</h4>
+                        <p>享受纯净体验</p>
+                    </div>
+                    <div class="vip-benefit">
+                        <h4>🔥 气泡加热</h4>
+                        <p>提升曝光度</p>
+                    </div>
+                    <div class="vip-benefit">
+                        <h4>📊 数据分析</h4>
+                        <p>娱乐分析报告</p>
+                    </div>
+                    <div class="vip-benefit">
+                        <h4>🎨 个性装扮</h4>
+                        <p>解锁专属风格</p>
+                    </div>
+                </div>
+
+                <button class="confirm-btn">立即开通</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 收件箱弹窗 ==================== -->
+    <div id="inboxModal" class="modal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('inboxModal')">×</button>
+            <button class="icon-btn" id="addFriendOrGroupBtn" style="position: absolute; top: 12px; right: 12px; background: #5483B3; color: white;">➕</button>
+            <div class="location-select">
+                <h2>收件箱</h2>
+
+                <div class="inbox-tabs">
+                    <div class="inbox-tab active" data-tab="likes">点赞收藏</div>
+                    <div class="inbox-tab" data-tab="comments">评论@</div>
+                    <div class="inbox-tab" data-tab="friends">好友</div>
+                    <div class="inbox-tab" data-tab="chats">私聊</div>
+                </div>
+
+                <div class="inbox-list" id="inboxList">
+                    <p style="text-align: center; color: #7da0ca; padding: 35px 0; font-size: 14px;">暂无消息</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 添加好友/发起群聊弹窗 ==================== -->
+    <div id="addFriendOrGroupModal" class="modal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('addFriendOrGroupModal')">×</button>
+            <div class="location-select">
+                <h2>添加好友 / 发起群聊</h2>
+                <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+                    <button class="confirm-btn" id="showAddFriendBtn" style="flex: 1; margin: 0;">添加好友</button>
+                    <button class="confirm-btn" id="showCreateGroupBtn" style="flex: 1; margin: 0;">发起群聊</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 添加好友界面弹窗 ==================== -->
+    <div id="addFriendModal" class="modal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('addFriendModal')">×</button>
+            <div class="location-select">
+                <h2>添加好友</h2>
+                <input type="text" id="searchFriendInput" placeholder="搜索用户ID或昵称">
+                <div id="searchFriendResults" style="margin-top: 15px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 发起群聊界面弹窗 ==================== -->
+    <div id="createGroupModal" class="modal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('createGroupModal')">×</button>
+            <button class="icon-btn" id="confirmCreateGroupBtn" style="position: absolute; top: 12px; right: 12px; background: #5483B3; color: white;">✓</button>
+            <div class="location-select">
+                <h2>发起群聊</h2>
+                <input type="text" id="groupChatName" placeholder="群聊名称（选填）" style="margin-bottom: 15px;">
+                <div id="friendSelectorList" class="friend-selector"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 好友聊天弹窗 ==================== -->
+    <div id="friendChatModal" class="modal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeFriendChatToInbox()">×</button>
+            <div class="chatroom">
+                <div class="chatroom-header">
+                    <div>
+                        <div style="font-size: 16px; font-weight: bold;" id="friendChatName">好友昵称</div>
+                    </div>
+                    <button onclick="closeFriendChatToInbox()" style="background: transparent; border: none; color: white; cursor: pointer; font-size: 18px;">×</button>
+                </div>
+                <div class="chatroom-messages" id="friendChatMessages">
+                    <div class="chat-message">
+                        <div class="nickname">系统消息</div>
+                        <div class="content">开始聊天吧！</div>
+                    </div>
+                </div>
+                <div class="chatroom-input">
+                    <input type="text" id="friendChatInput" placeholder="输入消息...">
+                    <button id="sendFriendChatBtn">发送</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 设置弹窗 ==================== -->
+    <div id="settingsModal" class="modal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('settingsModal')">×</button>
+            <div class="location-select">
+                <h2>设置</h2>
+                <div class="settings-list">
+                    <div class="settings-item" onclick="changeAvatar()">
+                        <span>头像</span>
+                        <span>→</span>
+                    </div>
+                    <div class="settings-item" onclick="changeNickname()">
+                        <span>昵称</span>
+                        <span>→</span>
+                    </div>
+                    <div class="settings-item" onclick="changeBackground()">
+                        <span>背景图</span>
+                        <span>→</span>
+                    </div>
+                    <div class="settings-item" onclick="changeBio()">
+                        <span>个人简介</span>
+                        <span>→</span>
+                    </div>
+                    <div class="settings-item" onclick="changeGender()">
+                        <span>性别</span>
+                        <span>→</span>
+                    </div>
+                    <div class="settings-item" onclick="changeBirthday()">
+                        <span>生日</span>
+                        <span>→</span>
+                    </div>
+                    <div class="settings-item" onclick="changeRegion()">
+                        <span>地区</span>
+                        <span>→</span>
+                    </div>
+                    <div class="settings-item" onclick="realNameAuth()">
+                        <span>实名认证</span>
+                        <span style="color: #FF4444;">未认证 →</span>
+                    </div>
+                    <div class="settings-item" onclick="merchantAuth()">
+                        <span>商家认证</span>
+                        <span>→</span>
+                    </div>
+                    <div class="settings-item" onclick="logout()" style="color: #FF4444;">
+                        <span>退出登录</span>
+                        <span>→</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 聊天室弹窗 ==================== -->
+    <div id="chatroomModal" class="modal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="leaveChatroom()">×</button>
+            <div class="chatroom">
+                <div class="chatroom-header">
+                    <div>
+                        <div style="font-size: 16px; font-weight: bold;" id="chatroomName">聊天室名称</div>
+                        <div style="font-size: 11px; margin-top: 4px;" id="chatroomOnline">在线人数: 1</div>
+                    </div>
+                    <button onclick="leaveChatroom()" style="background: transparent; border: none; color: white; cursor: pointer; font-size: 18px;">×</button>
+                </div>
+                <div class="chatroom-messages" id="chatroomMessages">
+                    <div class="chat-message">
+                        <div class="nickname">系统消息</div>
+                        <div class="content">欢迎加入聊天室！</div>
+                    </div>
+                </div>
+                <div class="chatroom-input">
+                    <input type="text" id="chatroomInput" placeholder="输入消息...">
+                    <button id="sendChatroomBtn">发送</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <script src="https://map.qq.com/api/js?v=2.exp&key=OB4BZ-D4W3U-JSP5Z-4SFQE-O5CWRQ-CFB47"></script>
+
+    <script>
+        // ==================== 🔧 全局变量 ====================
+        
+        // 🔧 修改这里：填写你的Railway服务器地址
+        const SERVER_URL = 'https://momentmap-server-production.up.railway.app';  // ⚠️ 替换成Railway给你的域名
+        const USE_SERVER = true;  // 🔧 启用服务器模式
+        
+        let socket = null;
+        let mainMap = null;
+        let localMap = null;
+        let currentUser = null;
+        let myPosition = null;
+        let mainBubbles = [];
+        let localBubbles = [];
+        let selectedRange = 1000;
+        let selectedBubbleType = null;
+        let userStatus = 'free';
+        let currentBubbleData = null;
+        let currentGroupData = null;
+        let currentLocalCenter = null;
+        let currentChatroomId = null;
+        let selectedLocationData = null;
+        let currentLocationKey = null;
+        let mainBubbleGenerator = null;
+        let localBubbleGenerator = null;
+        let userLikes = [];
+        let userFavorites = [];
+        let userComments = [];
+        let userHistory = [];
+        let userPosts = [];
+        let allBubbles = [];
+        let friendsList = [];
+        let currentChatFriend = null;
+        let previousScreen = 'mainScreen';
+        let countdownTimer = null;
+
+        let publishUseCurrentLocation = true;
+        let publishManualLocation = null;
+        let groupPublishUseCurrentLocation = true;
+        let groupPublishManualLocation = null;
+
+        const statusNames = {
+            free: '空闲可约',
+            onway: '正在路上',
+            active: '活动ing',
+            helpful: '乐于助人',
+            seeking: '寻找同伴',
+            busy: '暂时勿扰'
+        };
+
+        // ==================== 网络状态提示 ====================
+        function showNetworkStatus(message, duration = 3000) {
+            const status = document.getElementById('networkStatus');
+            status.textContent = message;
+            status.classList.add('show');
+            
+            if (duration > 0) {
+                setTimeout(() => {
+                    status.classList.remove('show');
+                }, duration);
+            }
+        }
+
+        // ==================== 🔧 修复Socket.IO连接 ====================
+        function connectSocket() {
+            if (!USE_SERVER) {
+                console.log('📴 无后端模式');
+                document.getElementById('onlineCount').textContent = '1';
+                return;
+            }
+
+            try {
+                console.log('📡 连接服务器:', SERVER_URL);
+                socket = io(SERVER_URL, {
+                    transports: ['websocket', 'polling'],
+                    timeout: 10000,
+                    reconnection: true,
+                    reconnectionAttempts: 5,
+                    reconnectionDelay: 1000
+                });
+                
+                socket.on('connect', () => {
+                    console.log('✅ 已连接到服务器');
+                    showNetworkStatus('已连接到服务器', 2000);
+                    if (currentUser) {
+                        socket.emit('userJoin', currentUser);
+                    }
+                });
+                
+                socket.on('connect_error', (error) => {
+                    console.error('❌ 连接失败:', error);
+                    showNetworkStatus('服务器连接失败，请检查网络', 3000);
+                });
+                
+                socket.on('disconnect', () => {
+                    console.log('📡 与服务器断开连接');
+                    showNetworkStatus('与服务器断开连接', 2000);
+                });
+                
+                socket.on('onlineCount', (count) => {
+                    document.getElementById('onlineCount').textContent = count;
+                });
+
+                // 🔧 接收所有气泡
+                socket.on('allBubbles', (bubbles) => {
+                    console.log('📥 收到所有气泡:', bubbles.length);
+                    allBubbles = bubbles;
+                    // 在主地图上显示附近的气泡
+                    if (mainMap && myPosition) {
+                        bubbles.forEach(bubble => {
+                            const distance = calculateDistance(
+                                myPosition.lat, myPosition.lng,
+                                bubble.lat, bubble.lng
+                            );
+                            if (distance < 5000) { // 5公里内
+                                createBubbleOnMap(mainMap, mainBubbles, bubble, false);
+                            }
+                        });
+                    }
+                });
+
+                // 🔧 接收新气泡
+                socket.on('newBubble', (bubble) => {
+                    console.log('📥 收到新气泡:', bubble.title);
+                    allBubbles.push(bubble);
+                    
+                    // 判断是否在可见范围内
+                    if (mainMap && myPosition) {
+                        const distance = calculateDistance(
+                            myPosition.lat, myPosition.lng,
+                            bubble.lat, bubble.lng
+                        );
+                        if (distance < 5000) {
+                            createBubbleOnMap(mainMap, mainBubbles, bubble, false);
+                        }
+                    }
+                    
+                    // 如果在局域界面，也显示
+                    if (localMap && currentLocalCenter) {
+                        const distance = calculateDistance(
+                            currentLocalCenter.lat, currentLocalCenter.lng,
+                            bubble.lat, bubble.lng
+                        );
+                        if (distance < selectedRange) {
+                            createBubbleOnMap(localMap, localBubbles, bubble, false);
+                        }
+                    }
+                });
+
+                // 🔧 气泡过期
+                socket.on('bubbleExpired', (bubbleId) => {
+                    console.log('⏰ 气泡过期:', bubbleId);
+                    removeBubbleFromMap(mainBubbles, bubbleId);
+                    removeBubbleFromMap(localBubbles, bubbleId);
+                    allBubbles = allBubbles.filter(b => b.id !== bubbleId);
+                });
+
+                // 🔧 聊天室消息
+                socket.on('chatroomHistory', (messages) => {
+                    console.log('📜 聊天室历史:', messages.length);
+                    const container = document.getElementById('chatroomMessages');
+                    container.innerHTML = '';
+                    messages.forEach(msg => {
+                        const div = document.createElement('div');
+                        div.className = 'chat-message';
+                        div.innerHTML = `
+                            <div class="nickname">${msg.nickname}</div>
+                            <div class="content">${msg.content}</div>
+                        `;
+                        container.appendChild(div);
+                    });
+                    container.scrollTop = container.scrollHeight;
+                });
+
+                socket.on('chatroomMessage', (msg) => {
+                    console.log('💬 聊天室消息:', msg);
+                    const container = document.getElementById('chatroomMessages');
+                    const div = document.createElement('div');
+                    div.className = 'chat-message';
+                    div.innerHTML = `
+                        <div class="nickname">${msg.nickname}</div>
+                        <div class="content">${msg.content}</div>
+                    `;
+                    container.appendChild(div);
+                    container.scrollTop = container.scrollHeight;
+                });
+
+                socket.on('chatroomOnline', (count) => {
+                    document.getElementById('chatroomOnline').textContent = `在线人数: ${count}`;
+                });
+
+            } catch (error) {
+                console.error('Socket 初始化失败:', error);
+                showNetworkStatus('网络连接失败', 3000);
+            }
+        }
+
+        // 计算距离（米）
+        function calculateDistance(lat1, lng1, lat2, lng2) {
+            const R = 6371000; // 地球半径（米）
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLng = (lng2 - lng1) * Math.PI / 180;
+            const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                      Math.sin(dLng/2) * Math.sin(dLng/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            return R * c;
+        }
+
+        // ==================== 初始化 ====================
+        window.onload = function() {
+            showScreen('loginScreen');
+            initEventListeners();
+            
+            if (USE_SERVER) {
+                connectSocket();
+            } else {
+                loadLocalData();
+                document.getElementById('onlineCount').textContent = '1';
+            }
+        };
+
+        // ==================== 本地存储 ====================
+        function saveLocalData() {
+            try {
+                localStorage.setItem('momentmap_user', JSON.stringify({
+                    likes: userLikes,
+                    favorites: userFavorites,
+                    comments: userComments,
+                    history: userHistory,
+                    posts: userPosts,
+                    friends: friendsList,
+                    avatar: currentUser ? currentUser.avatar : null,
+                    avatarImg: currentUser ? currentUser.avatarImg : null,
+                    nickname: currentUser ? currentUser.nickname : null,
+                    backgroundImg: currentUser ? currentUser.backgroundImg : null
+                }));
+            } catch (error) {
+                console.error('保存数据失败:', error);
+            }
+        }
+
+        function loadLocalData() {
+            try {
+                const userData = localStorage.getItem('momentmap_user');
+                
+                if (userData) {
+                    const data = JSON.parse(userData);
+                    userLikes = data.likes || [];
+                    userFavorites = data.favorites || [];
+                    userComments = data.comments || [];
+                    userHistory = data.history || [];
+                    userPosts = data.posts || [];
+                    friendsList = data.friends || [];
+                }
+            } catch (error) {
+                console.error('加载本地数据失败:', error);
+            }
+        }
+
+        // ==================== 界面切换 ====================
+        function showScreen(screenId) {
+            const screens = ['loginScreen', 'mainScreen', 'profileScreen', 'localScreen'];
+            screens.forEach(id => {
+                const element = document.getElementById(id);
+                if (element) {
+                    if (id === screenId) {
+                        element.style.display = 'block';
+                    } else {
+                        element.style.display = 'none';
+                    }
+                }
+            });
+
+            if (screenId !== 'profileScreen') {
+                previousScreen = screenId;
+            }
+
+            if (screenId === 'mainScreen') {
+                startMainBubbleGenerator();
+            } else {
+                stopMainBubbleGenerator();
+            }
+
+            if (screenId === 'localScreen') {
+                // 不在这里启动，在 initLocalMap 中启动
+            } else {
+                stopLocalBubbleGenerator();
+            }
+        }
+
+        function openModal(modalId) {
+            document.getElementById(modalId).style.display = 'flex';
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+        }
+
+        function closeFriendChatToInbox() {
+            closeModal('friendChatModal');
+            openModal('inboxModal');
+        }
+
+        function logout() {
+            if (confirm('确定要退出登录吗？')) {
+                currentUser = null;
+                myPosition = null;
+                
+                stopMainBubbleGenerator();
+                stopLocalBubbleGenerator();
+                
+                if (socket && socket.connected) {
+                    socket.disconnect();
+                }
+                
+                if (mainMap) {
+                    mainBubbles.forEach(item => {
+                        if (item.marker) item.marker.setMap(null);
+                        if (item.label) item.label.setMap(null);
+                    });
+                    mainBubbles = [];
+                }
+                
+                if (localMap) {
+                    localBubbles.forEach(item => {
+                        if (item.marker) item.marker.setMap(null);
+                        if (item.label) item.label.setMap(null);
+                    });
+                    localBubbles = [];
+                }
+                
+                closeModal('settingsModal');
+                
+                showScreen('loginScreen');
+                document.getElementById('onlineBadge').style.display = 'none';
+                
+                document.getElementById('phoneInput').value = '';
+                document.getElementById('codeInput').value = '';
+                
+                showNetworkStatus('已退出登录', 2000);
+            }
+        }
+
+        // ==================== 事件监听 ====================
+        function initEventListeners() {
+            document.getElementById('getCodeBtn').onclick = getVerifyCode;
+            document.getElementById('loginBtn').onclick = login;
+            
+            document.getElementById('profileBtn').onclick = () => {
+                previousScreen = 'mainScreen';
+                showScreen('profileScreen');
+            };
+            
+            document.getElementById('localAreaBtn').onclick = () => openModal('locationModal');
+            
+            document.getElementById('profileBackBtn').onclick = () => showScreen(previousScreen);
+            
+            document.getElementById('inboxBtn').onclick = () => {
+                loadFriendsList();
+                openModal('inboxModal');
+            };
+            document.getElementById('settingsBtn').onclick = () => openModal('settingsModal');
+            document.getElementById('statusBtn').onclick = () => openModal('statusModal');
+            document.getElementById('vipBtn').onclick = () => openModal('vipModal');
+            
+            document.getElementById('localProfileBtn').onclick = () => {
+                previousScreen = 'localScreen';
+                showScreen('profileScreen');
+            };
+            
+            document.getElementById('localBackBtn').onclick = () => {
+                stopLocalBubbleGenerator();
+                showScreen('mainScreen');
+            };
+            document.getElementById('publishBtn').onclick = () => openModal('publishModal');
+            document.getElementById('discoverBtn').onclick = () => openModal('filterModal');
+
+            document.querySelectorAll('.range-option').forEach(opt => {
+                opt.onclick = function() {
+                    document.querySelectorAll('.range-option').forEach(o => o.classList.remove('selected'));
+                    this.classList.add('selected');
+                    selectedRange = parseInt(this.dataset.range);
+                };
+            });
+            document.getElementById('confirmLocationBtn').onclick = enterLocalArea;
+            document.getElementById('locationInput').oninput = searchLocation;
+
+            document.querySelectorAll('.profile-tab').forEach(tab => {
+                tab.onclick = function() {
+                    document.querySelectorAll('.profile-tab').forEach(t => t.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    const searchBox = document.getElementById('profileSearch');
+                    if (this.dataset.tab === 'search') {
+                        searchBox.classList.add('active');
+                    } else {
+                        searchBox.classList.remove('active');
+                    }
+                    
+                    loadProfileContent(this.dataset.tab);
+                };
+            });
+
+            document.getElementById('profileSearchInput').oninput = function() {
+                const keyword = this.value.trim().toLowerCase();
+                if (!keyword) {
+                    document.getElementById('profileContent').innerHTML = '<p style="color: #7da0ca; text-align: center; padding: 40px 0;">请输入搜索关键词</p>';
+                    return;
+                }
+                
+                const allItems = [...userPosts, ...userLikes, ...userFavorites, ...userHistory];
+                const results = allItems.filter(item => 
+                    item.title.toLowerCase().includes(keyword) || 
+                    (item.content && item.content.toLowerCase().includes(keyword))
+                );
+                
+                displayPostList(results, '搜索结果');
+            };
+
+            initPublishTags();
+            initPublishLocationSelect();
+            document.getElementById('confirmPublishBtn').onclick = publishBubble;
+
+            initFilterTags();
+            document.getElementById('confirmFilterBtn').onclick = applyFilter;
+            document.getElementById('clearFilterBtn').onclick = clearFilter;
+
+            document.querySelectorAll('.status-option').forEach(opt => {
+                opt.onclick = function() {
+                    document.querySelectorAll('.status-option').forEach(o => o.classList.remove('selected'));
+                    this.classList.add('selected');
+                    userStatus = this.dataset.status;
+                    document.getElementById('statusBtn').textContent = statusNames[userStatus];
+                    closeModal('statusModal');
+                };
+            });
+
+            document.getElementById('sendChatroomBtn').onclick = sendChatroomMessage;
+            document.getElementById('chatroomInput').onkeypress = function(e) {
+                if (e.key === 'Enter') sendChatroomMessage();
+            };
+
+            document.getElementById('likeBtn').onclick = () => {
+                if (!currentBubbleData) return;
+                const index = userLikes.findIndex(item => item.id === currentBubbleData.id);
+                if (index > -1) {
+                    userLikes.splice(index, 1);
+                    showNetworkStatus('已取消点赞', 1500);
+                    document.getElementById('likeBtn').textContent = '👍 点赞';
+                } else {
+                    userLikes.push({...currentBubbleData, actionTime: Date.now()});
+                    showNetworkStatus('已点赞', 1500);
+                    document.getElementById('likeBtn').textContent = '❤️ 已点赞';
+                }
+                saveLocalData();
+            };
+
+            document.getElementById('collectBtn').onclick = () => {
+                if (!currentBubbleData) return;
+                const index = userFavorites.findIndex(item => item.id === currentBubbleData.id);
+                if (index > -1) {
+                    userFavorites.splice(index, 1);
+                    showNetworkStatus('已取消收藏', 1500);
+                    document.getElementById('collectBtn').textContent = '⭐ 收藏';
+                } else {
+                    userFavorites.push({...currentBubbleData, actionTime: Date.now()});
+                    showNetworkStatus('已收藏', 1500);
+                    document.getElementById('collectBtn').textContent = '⭐ 已收藏';
+                }
+                saveLocalData();
+            };
+
+            document.getElementById('commentBtn').onclick = () => {
+                if (!currentBubbleData) return;
+                const comment = prompt('请输入评论内容：');
+                if (comment && comment.trim()) {
+                    userComments.push({...currentBubbleData, comment: comment.trim(), actionTime: Date.now()});
+                    showNetworkStatus('评论成功', 1500);
+                    saveLocalData();
+                }
+            };
+
+            document.getElementById('viewDetailBtn').onclick = () => {
+                closeBubblePreview();
+                showPostDetail(currentBubbleData);
+            };
+
+            document.getElementById('joinGroupBtn').onclick = joinGroup;
+
+            document.getElementById('addFriendOrGroupBtn').onclick = () => openModal('addFriendOrGroupModal');
+            document.getElementById('showAddFriendBtn').onclick = () => {
+                closeModal('addFriendOrGroupModal');
+                openModal('addFriendModal');
+            };
+            document.getElementById('showCreateGroupBtn').onclick = () => {
+                closeModal('addFriendOrGroupModal');
+                loadFriendSelector();
+                openModal('createGroupModal');
+            };
+
+            document.getElementById('searchFriendInput').oninput = searchFriend;
+            document.getElementById('confirmCreateGroupBtn').onclick = confirmCreateGroup;
+            document.getElementById('sendFriendChatBtn').onclick = sendFriendChatMessage;
+            document.getElementById('friendChatInput').onkeypress = function(e) {
+                if (e.key === 'Enter') sendFriendChatMessage();
+            };
+
+            document.querySelectorAll('.inbox-tab').forEach(tab => {
+                tab.onclick = function() {
+                    document.querySelectorAll('.inbox-tab').forEach(t => t.classList.remove('active'));
+                    this.classList.add('active');
+                    loadInboxContent(this.dataset.tab);
+                };
+            });
+        }
+
+        // ==================== 验证码倒计时 ====================
+        function getVerifyCode() {
+            const phone = document.getElementById('phoneInput').value;
+            if (!/^1[3-9]\d{9}$/.test(phone)) {
+                showNetworkStatus('请输入正确的手机号', 2000);
+                return;
+            }
+
+            const btn = document.getElementById('getCodeBtn');
+            btn.disabled = true;
+            
+            let countdown = 60;
+            btn.textContent = `重新获取(${countdown}s)`;
+            
+            countdownTimer = setInterval(() => {
+                countdown--;
+                btn.textContent = `重新获取(${countdown}s)`;
+                
+                if (countdown <= 0) {
+                    clearInterval(countdownTimer);
+                    btn.disabled = false;
+                    btn.textContent = '获取验证码';
+                }
+            }, 1000);
+            
+            showNetworkStatus('验证码已发送（测试模式：123456）', 3000);
+        }
+
+        async function login() {
+            const phone = document.getElementById('phoneInput').value;
+            const code = document.getElementById('codeInput').value;
+            
+            if (!/^1[3-9]\d{9}$/.test(phone)) {
+                showNetworkStatus('请输入正确的手机号', 2000);
+                return;
+            }
+            
+            if (code !== '123456') {
+                showNetworkStatus('验证码错误（测试：123456）', 2000);
+                return;
+            }
+
+            const userData = localStorage.getItem('momentmap_user');
+            let savedData = {};
+            if (userData) {
+                savedData = JSON.parse(userData);
+            }
+
+            currentUser = {
+                phone: phone,
+                nickname: savedData.nickname || ('用户' + phone.substr(-4)),
+                id: 'USER' + Date.now(),
+                avatar: savedData.avatar || '👤',
+                avatarImg: savedData.avatarImg || null,
+                backgroundImg: savedData.backgroundImg || null,
+                status: 'free'
+            };
+
+            showNetworkStatus('正在获取位置...', 0);
+            await getUserLocation();
+            
+            if (myPosition && myPosition.lat && myPosition.lng) {
+                await initMaps();
+                updateProfileDisplay();
+                initVirtualFriends();
+                
+                // 🔧 连接Socket并发送用户信息
+                if (USE_SERVER && socket && socket.connected) {
+                    socket.emit('userJoin', currentUser);
+                }
+                
+                showScreen('mainScreen');
+                document.getElementById('onlineBadge').style.display = 'block';
+                showNetworkStatus('登录成功', 2000);
+            } else {
+                showNetworkStatus('获取位置失败，请刷新重试', 3000);
+            }
+        }
+
+        function updateProfileDisplay() {
+            if (currentUser) {
+                document.getElementById('profileNickname').textContent = currentUser.nickname;
+                document.getElementById('profileId').textContent = 'ID: ' + currentUser.id;
+                document.getElementById('statusBtn').textContent = statusNames[userStatus];
+                
+                const avatarElement = document.getElementById('profileAvatar');
+                if (currentUser.avatarImg) {
+                    avatarElement.innerHTML = `<img src="${currentUser.avatarImg}" alt="头像">`;
+                } else {
+                    avatarElement.textContent = currentUser.avatar;
+                }
+
+                const profileScreen = document.getElementById('profileScreen');
+                if (currentUser.backgroundImg) {
+                    profileScreen.style.backgroundImage = `url(${currentUser.backgroundImg})`;
+                    profileScreen.classList.add('has-background');
+                } else {
+                    profileScreen.style.backgroundImage = '';
+                    profileScreen.classList.remove('has-background');
+                }
+            }
+        }
+
+        // ==================== GPS定位 ====================
+        function getUserLocation() {
+            return new Promise((resolve, reject) => {
+                if (!navigator.geolocation) {
+                    console.log('⚠️ 浏览器不支持Geolocation，使用默认位置');
+                    myPosition = { lat: 39.9042, lng: 116.4074 };
+                    showNetworkStatus('浏览器不支持定位，使用默认位置（北京天安门）', 3000);
+                    resolve(myPosition);
+                    return;
+                }
+
+                const options = {
+                    enableHighAccuracy: true,
+                    timeout: 15000,
+                    maximumAge: 0
+                };
+
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        const lat = position.coords.latitude;
+                        const lng = position.coords.longitude;
+                        myPosition = { lat: lat, lng: lng };
+                        console.log('✅ 获取到GPS定位:', myPosition);
+                        showNetworkStatus(`定位成功 (精度: ${Math.round(position.coords.accuracy)}米)`, 2000);
+                        resolve(myPosition);
+                    },
+                    (error) => {
+                        console.log('⚠️ 定位失败:', error.message);
+                        
+                        let errorMessage = '定位失败，使用默认位置（北京天安门）';
+                        switch(error.code) {
+                            case error.PERMISSION_DENIED:
+                                errorMessage = '请在浏览器设置中允许位置权限，然后刷新页面';
+                                break;
+                            case error.POSITION_UNAVAILABLE:
+                                errorMessage = '无法获取位置信息，使用默认位置';
+                                break;
+                            case error.TIMEOUT:
+                                errorMessage = '定位超时，使用默认位置';
+                                break;
+                        }
+                        
+                        showNetworkStatus(errorMessage, 4000);
+                        myPosition = { lat: 39.9042, lng: 116.4074 };
+                        resolve(myPosition);
+                    },
+                    options
+                );
+            });
+        }
+
+        // ==================== 主地图初始化 ====================
+        async function initMaps() {
+            if (!myPosition || !myPosition.lat || !myPosition.lng) {
+                console.error('❌ myPosition 为空，无法初始化地图');
+                showNetworkStatus('位置信息无效，请刷新页面', 3000);
+                return;
+            }
+
+            mainMap = new qq.maps.Map(document.getElementById('map'), {
+                center: new qq.maps.LatLng(myPosition.lat, myPosition.lng),
+                zoom: 13
+            });
+
+            new qq.maps.Marker({
+                map: mainMap,
+                position: new qq.maps.LatLng(myPosition.lat, myPosition.lng),
+                title: '我的位置'
+            });
+
+            // 🔧 不再生成虚拟气泡，等待从服务器接收
+            console.log('⏳ 等待从服务器接收气泡数据...');
+            startMainBubbleGenerator();
+        }
+
+        function getRandomPosition(center, radiusInMeters) {
+            if (!center) {
+                console.error('❌ center 为空');
+                return null;
+            }
+            
+            const lat = center.lat || (center.getLat ? center.getLat() : null);
+            const lng = center.lng || (center.getLng ? center.getLng() : null);
+            
+            if (!lat || !lng) {
+                console.error('❌ 无法从 center 获取经纬度');
+                return null;
+            }
+            
+            const radiusInDegrees = radiusInMeters / 111000;
+            const u = Math.random();
+            const v = Math.random();
+            const w = radiusInDegrees * Math.sqrt(u);
+            const t = 2 * Math.PI * v;
+            const x = w * Math.cos(t);
+            const y = w * Math.sin(t);
+            return { lat: lat + y, lng: lng + x };
+        }
+
+        // 🔧 生成随机气泡（带活动标签）
+        function generateRandomBubble(position, locationKey, isMainMap = true) {
+            const types = ['recommend', 'help', 'team', 'warning', 'group', 'news'];
+            const type = types[Math.floor(Math.random() * types.length)];
+            
+            const titles = {
+                recommend: ['这家奶茶超好喝！', '拍照圣地推荐', '隐藏美食店', '超美夕阳观景点', '新开的网红店'],
+                help: ['丢失钱包求助', '找不到停车位', '需要充电宝', '寻找走失的宠物', '求推荐附近餐厅'],
+                team: ['一起打羽毛球', '组队爬山', '拼车回市区', '桌游招募', '篮球3v3'],
+                warning: ['这里施工绕行', '排队2小时', '停车收费贵', '服务态度差', '已关门停业'],
+                group: ['周末登山群', '美食探店群', '摄影交流群', '运动爱好者', '本地生活圈'],
+                news: ['发现新店开业', '街头艺人表演', '限时优惠活动', '偶遇明星', '特色展览']
+            };
+            
+            const contents = {
+                recommend: ['真的太好了，强烈推荐！', '人均50左右，性价比超高', '记得提前预约哦', '周末人多建议工作日来'],
+                help: ['急需帮助，万分感谢！', '有偿，请联系我', '就在附近，请帮帮忙'],
+                team: ['还差2个人，快来！', '新手友好，一起玩', '时间灵活可商量'],
+                warning: ['大家注意避坑', '亲身经历，谨慎选择', '建议选择其他地方'],
+                group: ['已有10+人，欢迎加入', '长期有效，随时可聊', '一起探索周边'],
+                news: ['刚刚发现，分享给大家', '限时活动，速来', '非常精彩，值得一看']
+            };
+            
+            const authors = ['张三', '李四', '王五', '小明', '小红', '晓峰', '静静', '大力', '阿伟', '小美'];
+            
+            const randomTitle = titles[type][Math.floor(Math.random() * titles[type].length)];
+            const randomContent = contents[type][Math.floor(Math.random() * contents[type].length)];
+            const randomAuthor = authors[Math.floor(Math.random() * authors.length)];
+            const duration = isMainMap ? 10 : (3600 + Math.floor(Math.random() * 18000));
+            
+            // 🆕 随机生成活动标签（30%概率有标签）
+            const allActivityTags = ['nature', 'exhibition', 'sports', 'food', 'culture', 'other'];
+            const activityTags = [];
+            if (Math.random() < 0.3) {
+                const tagCount = 1 + Math.floor(Math.random() * 2);
+                for (let i = 0; i < tagCount; i++) {
+                    const randomTag = allActivityTags[Math.floor(Math.random() * allActivityTags.length)];
+                    if (!activityTags.includes(randomTag)) {
+                        activityTags.push(randomTag);
+                    }
+                }
+            }
+            
+            return {
+                id: 'bubble_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9),
+                type: type,
+                lat: position.lat,
+                lng: position.lng,
+                title: randomTitle,
+                content: randomContent,
+                author: currentUser ? currentUser.nickname : randomAuthor,
+                duration: duration,
+                isPrivate: false,
+                locationKey: locationKey,
+                createdAt: Date.now(),
+                chatroomId: type === 'group' ? 'chatroom_' + Date.now() : null,
+                activityTags: activityTags
+            };
+        }
+
+        // ==================== 主界面气泡生成器 ====================
+        function startMainBubbleGenerator() {
+            if (mainBubbleGenerator) {
+                clearInterval(mainBubbleGenerator);
+            }
+            
+            // 🔧 主界面不再自动生成虚拟气泡
+            console.log('📡 主界面气泡由用户发布和服务器同步');
+        }
+
+        function stopMainBubbleGenerator() {
+            if (mainBubbleGenerator) {
+                clearInterval(mainBubbleGenerator);
+                mainBubbleGenerator = null;
+            }
+        }
+
+        // ==================== 🔧 局域气泡生成（减少数量） ====================
+        function generateLocalBubbles() {
+            if (!currentLocalCenter || !localMap) {
+                console.error('❌ currentLocalCenter 或 localMap 为空');
+                return;
+            }
+            
+            // 🔧 只显示服务器上的气泡
+            console.log('📡 从服务器加载局域气泡...');
+            allBubbles.forEach(bubble => {
+                if (bubble.locationKey === currentLocationKey) {
+                    createBubbleOnMap(localMap, localBubbles, bubble, false);
+                }
+            });
+        }
+
+        // 🔧 局域界面气泡生成器（停用虚拟生成）
+        function startLocalBubbleGenerator() {
+            if (localBubbleGenerator) {
+                clearInterval(localBubbleGenerator);
+            }
+            
+            // 🔧 不再自动生成虚拟气泡
+            console.log('📡 局域气泡由用户发布');
+        }
+
+        function stopLocalBubbleGenerator() {
+            if (localBubbleGenerator) {
+                clearInterval(localBubbleGenerator);
+                localBubbleGenerator = null;
+            }
+        }
+
+        function removeBubbleFromMap(bubbleList, bubbleId) {
+            const index = bubbleList.findIndex(b => b.bubble.id === bubbleId);
+            if (index > -1) {
+                const item = bubbleList[index];
+                if (item.marker && item.marker.setMap) item.marker.setMap(null);
+                if (item.label && item.label.setMap) item.label.setMap(null);
+                bubbleList.splice(index, 1);
+            }
+        }
+
+        function createBubbleOnMap(map, bubbleList, bubbleData, autoDisappear) {
+            const icons = {
+                recommend: '👍',
+                help: '🆘',
+                team: '👥',
+                warning: '⚠️',
+                group: '💬',
+                news: '📰'
+            };
+
+            const marker = new qq.maps.Marker({
+                map: map,
+                position: new qq.maps.LatLng(bubbleData.lat, bubbleData.lng),
+                title: bubbleData.title
+            });
+
+            const label = new qq.maps.Label({
+                position: new qq.maps.LatLng(bubbleData.lat, bubbleData.lng),
+                map: map,
+                content: `<div class="bubble bubble-${bubbleData.type}" data-bubble-id="${bubbleData.id}">${icons[bubbleData.type]}</div>`,
+                style: { border: 'none', background: 'transparent' }
+            });
+
+            const clickHandler = function() {
+                onBubbleClick(bubbleData, label);
+            };
+
+            qq.maps.event.addListener(marker, 'click', clickHandler);
+            qq.maps.event.addListener(label, 'click', clickHandler);
+
+            bubbleList.push({ bubble: bubbleData, marker, label });
+
+            if (autoDisappear) {
+                setTimeout(() => {
+                    removeBubbleFromMap(bubbleList, bubbleData.id);
+                }, 10000);
+            }
+        }
+
+        // ==================== 🔧 修复地点搜索 ====================
+        function searchLocation() {
+            const input = document.getElementById('locationInput').value.trim();
+            const suggestionsDiv = document.getElementById('locationSuggestions');
+            
+            if (!input) {
+                suggestionsDiv.innerHTML = '';
+                return;
+            }
+
+            // 🔧 使用服务器代理搜索
+            if (USE_SERVER && SERVER_URL) {
+                fetch(`${SERVER_URL}/api/search?keyword=${encodeURIComponent(input)}`)
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.status === 0 && data.data && data.data.length > 0) {
+                            const html = data.data.slice(0, 5).map(item => {
+                                return `<div class="suggestion-item" data-location='${JSON.stringify(item)}'>${item.title} - ${item.address || ''}</div>`;
+                            }).join('');
+                            suggestionsDiv.innerHTML = html;
+                            
+                            document.querySelectorAll('.suggestion-item').forEach(el => {
+                                el.onclick = function() {
+                                    const item = JSON.parse(this.dataset.location);
+                                    selectLocationFromSearch(item);
+                                };
+                            });
+                        } else {
+                            suggestionsDiv.innerHTML = '<div class="suggestion-item" style="color: #999;">未找到相关地点</div>';
+                        }
+                    })
+                    .catch(err => {
+                        console.error('搜索失败:', err);
+                        suggestionsDiv.innerHTML = '<div class="suggestion-item" style="color: #FF4444;">搜索失败，请重试</div>';
+                    });
+            } else {
+                // 本地模式：显示提示
+                suggestionsDiv.innerHTML = '<div class="suggestion-item" style="color: #999;">请输入具体地址，如"天安门"</div>';
+            }
+        }
+
+        function selectLocationFromSearch(item) {
+            selectedLocationData = item;
+            document.getElementById('locationInput').value = item.title;
+            document.getElementById('locationSuggestions').innerHTML = '';
+            console.log('✅ 选择地点:', item);
+        }
+
+        function enterLocalArea() {
+            let center, locationKey;
+
+            if (selectedLocationData && selectedLocationData.location) {
+                center = new qq.maps.LatLng(selectedLocationData.location.lat, selectedLocationData.location.lng);
+                locationKey = selectedLocationData.id;
+                console.log('📍 进入选定位置:', selectedLocationData.title);
+            } else if (myPosition && myPosition.lat && myPosition.lng) {
+                center = new qq.maps.LatLng(myPosition.lat, myPosition.lng);
+                locationKey = 'current_location';
+                console.log('📍 进入当前位置');
+            } else {
+                showNetworkStatus('无法获取位置信息', 2000);
+                return;
+            }
+
+            closeModal('locationModal');
+            showScreen('localScreen');
+            initLocalMap(center, selectedRange, locationKey);
+            
+            selectedLocationData = null;
+        }
+
+        // ==================== 局域地图初始化 ====================
+        async function initLocalMap(center, range, locationKey) {
+            console.log('📍 开始初始化局域地图...');
+            
+            if (localMap) {
+                localMap = null;
+            }
+            
+            const container = document.getElementById('localMap');
+            container.innerHTML = '';
+
+            localMap = new qq.maps.Map(container, {
+                center: center,
+                zoom: getZoomByRange(range),
+                draggable: true,
+                scrollwheel: false,
+                disableDoubleClickZoom: true,
+                zoomControl: false
+            });
+
+            currentLocalCenter = center;
+            currentLocationKey = locationKey;
+
+            new qq.maps.Circle({
+                map: localMap,
+                center: center,
+                radius: range,
+                fillColor: new qq.maps.Color(84, 131, 179, 0.2),
+                strokeColor: new qq.maps.Color(84, 131, 179, 0.6),
+                strokeWeight: 3
+            });
+
+            new qq.maps.Marker({
+                map: localMap,
+                position: center,
+                title: '中心位置',
+                animation: qq.maps.MarkerAnimation.DROP
+            });
+
+            localBubbles = [];
+            
+            // 🔧 从服务器加载气泡
+            generateLocalBubbles();
+            startLocalBubbleGenerator();
+            console.log('✅ 局域地图初始化完成！');
+        }
+
+        function getZoomByRange(range) {
+            if (range <= 100) return 18;
+            if (range <= 500) return 16;
+            if (range <= 1000) return 15;
+            if (range <= 2000) return 14;
+            if (range <= 3000) return 13;
+            return 12;
+        }
+
+        // ==================== 🔧 修复发布功能 ====================
+        function publishBubble() {
+            const bubbleType = document.querySelector('#publishBubbleTags .tag.selected');
+            if (!bubbleType) {
+                showNetworkStatus('请选择气泡类型', 2000);
+                return;
+            }
+
+            const type = bubbleType.dataset.tag;
+            let bubbleData;
+
+            if (type === 'group') {
+                const groupName = document.getElementById('groupName').value.trim();
+                if (!groupName) {
+                    showNetworkStatus('请输入聊天室名称', 2000);
+                    return;
+                }
+
+                const position = groupPublishUseCurrentLocation ? 
+                    currentLocalCenter : groupPublishManualLocation;
+
+                if (!position) {
+                    showNetworkStatus('无法获取发布位置', 2000);
+                    return;
+                }
+
+                bubbleData = {
+                    id: 'bubble_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9),
+                    type: 'group',
+                    lat: position.lat || position.getLat(),
+                    lng: position.lng || position.getLng(),
+                    title: groupName,
+                    content: '点击加入聊天室',
+                    author: currentUser.nickname,
+                    duration: 86400,
+                    isPrivate: false,
+                    locationKey: currentLocationKey,
+                    createdAt: Date.now(),
+                    chatroomId: 'chatroom_' + Date.now(),
+                    activityTags: []
+                };
+            } else {
+                const title = document.getElementById('postTitle').value.trim();
+                if (!title) {
+                    showNetworkStatus('请输入标题', 2000);
+                    return;
+                }
+
+                const content = document.getElementById('postContent').value.trim();
+                const duration = parseInt(document.getElementById('bubbleDuration').value);
+                const isPrivate = document.getElementById('privatePost').checked;
+
+                const position = publishUseCurrentLocation ? 
+                    currentLocalCenter : publishManualLocation;
+
+                if (!position) {
+                    showNetworkStatus('无法获取发布位置', 2000);
+                    return;
+                }
+
+                const selectedActivity = Array.from(document.querySelectorAll('#publishActivityTags .tag.selected'))
+                    .map(tag => tag.dataset.tag);
+
+                bubbleData = {
+                    id: 'bubble_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9),
+                    type: type,
+                    lat: position.lat || position.getLat(),
+                    lng: position.lng || position.getLng(),
+                    title: title,
+                    content: content,
+                    author: currentUser.nickname,
+                    duration: duration,
+                    isPrivate: isPrivate,
+                    locationKey: currentLocationKey,
+                    createdAt: Date.now(),
+                    chatroomId: null,
+                    activityTags: selectedActivity
+                };
+            }
+
+            // 🔧 发送到服务器
+            if (USE_SERVER && socket && socket.connected) {
+                socket.emit('publishBubble', bubbleData);
+                console.log('📤 发布气泡到服务器:', bubbleData.title);
+            } else {
+                // 本地模式：直接添加
+                allBubbles.push(bubbleData);
+                createBubbleOnMap(localMap, localBubbles, bubbleData, false);
+                saveLocalData();
+            }
+
+            userPosts.push(bubbleData);
+            saveLocalData();
+
+            closeModal('publishModal');
+            showNetworkStatus('发布成功！', 2000);
+
+            // 重置表单
+            document.getElementById('postTitle').value = '';
+            document.getElementById('postContent').value = '';
+            document.getElementById('groupName').value = '';
+            document.querySelectorAll('#publishActivityTags .tag, #publishBubbleTags .tag').forEach(t => {
+                t.classList.remove('selected');
+            });
+        }
+
+        // ==================== 🔧 修复聊天室功能 ====================
+        function joinGroup() {
+            if (!currentGroupData) return;
+
+            currentChatroomId = currentGroupData.chatroomId;
+            document.getElementById('chatroomName').textContent = currentGroupData.title;
+            
+            closeGroupPreview();
+            openModal('chatroomModal');
+
+            // 🔧 加入Socket房间
+            if (USE_SERVER && socket && socket.connected) {
+                socket.emit('joinChatroom', currentChatroomId);
+                console.log('🚪 加入聊天室:', currentChatroomId);
+            }
+        }
+
+        function sendChatroomMessage() {
+            const input = document.getElementById('chatroomInput');
+            const message = input.value.trim();
+            
+            if (!message || !currentChatroomId) return;
+
+            // 🔧 发送到服务器
+            if (USE_SERVER && socket && socket.connected) {
+                socket.emit('chatroomMessage', {
+                    chatroomId: currentChatroomId,
+                    message: message
+                });
+                console.log('💬 发送聊天室消息:', message);
+            } else {
+                // 本地模式：直接显示
+                const container = document.getElementById('chatroomMessages');
+                const div = document.createElement('div');
+                div.className = 'chat-message';
+                div.innerHTML = `
+                    <div class="nickname">${currentUser.nickname}</div>
+                    <div class="content">${message}</div>
+                `;
+                container.appendChild(div);
+                container.scrollTop = container.scrollHeight;
+            }
+
+            input.value = '';
+        }
+
+        function leaveChatroom() {
+            if (USE_SERVER && socket && socket.connected && currentChatroomId) {
+                socket.emit('leaveChatroom', currentChatroomId);
+                console.log('🚪 离开聊天室:', currentChatroomId);
+            }
+            currentChatroomId = null;
+            closeModal('chatroomModal');
+        }
+
+        // ==================== 气泡点击 ====================
+        function onBubbleClick(bubbleData) {
+            console.log('气泡点击:', bubbleData);
+            
+            if (!userHistory.find(item => item.id === bubbleData.id)) {
+                userHistory.push({...bubbleData, actionTime: Date.now()});
+                saveLocalData();
+            }
+
+            if (bubbleData.type === 'group') {
+                currentGroupData = bubbleData;
+                document.getElementById('groupPreviewName').textContent = bubbleData.title;
+                document.getElementById('groupPreviewOnline').textContent = '在线人数: 1';
+                document.getElementById('groupPreviewCard').classList.add('active');
+            } else {
+                currentBubbleData = bubbleData;
+                document.getElementById('previewAvatar').textContent = bubbleData.author ? bubbleData.author[0] : '👤';
+                document.getElementById('previewNickname').textContent = bubbleData.author || '匿名用户';
+                document.getElementById('previewTime').textContent = getTimeAgo(bubbleData.createdAt);
+                document.getElementById('previewTitle').textContent = bubbleData.title;
+                document.getElementById('previewContent').textContent = bubbleData.content || '暂无内容';
+                document.getElementById('bubblePreviewCard').classList.add('active');
+            }
+        }
+
+        function closeBubblePreview() {
+            document.getElementById('bubblePreviewCard').classList.remove('active');
+        }
+
+        function closeGroupPreview() {
+            document.getElementById('groupPreviewCard').classList.remove('active');
+        }
+
+        function showPostDetail(bubbleData) {
+            currentBubbleData = bubbleData;
+            document.getElementById('detailAvatar').textContent = bubbleData.author ? bubbleData.author[0] : '👤';
+            document.getElementById('detailNickname').textContent = bubbleData.author || '匿名用户';
+            document.getElementById('detailTime').textContent = getTimeAgo(bubbleData.createdAt);
+            document.getElementById('postDetailTitle').textContent = bubbleData.title;
+            document.getElementById('postDetailContent').textContent = bubbleData.content || '暂无内容';
+
+            const isLiked = userLikes.find(item => item.id === bubbleData.id);
+            const isFavorited = userFavorites.find(item => item.id === bubbleData.id);
+
+            document.getElementById('likeBtn').textContent = isLiked ? '❤️ 已点赞' : '👍 点赞';
+            document.getElementById('collectBtn').textContent = isFavorited ? '⭐ 已收藏' : '⭐ 收藏';
+
+            openModal('postDetailModal');
+        }
+
+        function getTimeAgo(timestamp) {
+            const now = Date.now();
+            const diff = now - timestamp;
+            const minutes = Math.floor(diff / 60000);
+            
+            if (minutes < 1) return '刚刚';
+            if (minutes < 60) return `${minutes}分钟前`;
+            
+            const hours = Math.floor(minutes / 60);
+            if (hours < 24) return `${hours}小时前`;
+            
+            const days = Math.floor(hours / 24);
+            return `${days}天前`;
+        }
+
+        // ==================== 个人界面内容加载 ====================
+        function loadProfileContent(tab) {
+            const content = document.getElementById('profileContent');
+            
+            switch(tab) {
+                case 'posts':
+                    displayPostList(userPosts, '我发布的');
+                    break;
+                case 'likes':
+                    displayPostList(userLikes, '点赞的帖子');
+                    break;
+                case 'favorites':
+                    displayPostList(userFavorites, '收藏的帖子');
+                    break;
+                case 'comments':
+                    displayCommentList(userComments);
+                    break;
+                case 'history':
+                    displayPostList(userHistory, '浏览记录');
+                    break;
+                default:
+                    content.innerHTML = '<p style="color: #7da0ca; text-align: center; padding: 40px 0;">暂无内容</p>';
+            }
+        }
+
+        function displayPostList(items, title) {
+            const content = document.getElementById('profileContent');
+            
+            if (!items || items.length === 0) {
+                content.innerHTML = '<p style="color: #7da0ca; text-align: center; padding: 40px 0;">暂无内容</p>';
+                return;
+            }
+
+            const sortedItems = items.sort((a, b) => (b.actionTime || b.createdAt) - (a.actionTime || a.createdAt));
+            
+            const html = sortedItems.map(item => {
+                return `
+                    <div class="post-item" onclick="showPostDetail(${JSON.stringify(item).replace(/"/g, '&quot;')})">
+                        <div class="post-item-title">${item.title}</div>
+                        <div class="post-item-content">${item.content || '暂无内容'}</div>
+                        <div class="post-item-time">${getTimeAgo(item.actionTime || item.createdAt)}</div>
+                    </div>
+                `;
+            }).join('');
+            
+            content.innerHTML = html;
+        }
+
+        function displayCommentList(items) {
+            const content = document.getElementById('profileContent');
+            
+            if (!items || items.length === 0) {
+                content.innerHTML = '<p style="color: #7da0ca; text-align: center; padding: 40px 0;">暂无评论</p>';
+                return;
+            }
+
+            const sortedItems = items.sort((a, b) => b.actionTime - a.actionTime);
+            
+            const html = sortedItems.map(item => {
+                return `
+                    <div class="post-item" onclick="showPostDetail(${JSON.stringify(item).replace(/"/g, '&quot;')})">
+                        <div class="post-item-title">${item.title}</div>
+                        <div class="post-item-content" style="color: #5483B3;">我的评论: ${item.comment}</div>
+                        <div class="post-item-time">${getTimeAgo(item.actionTime)}</div>
+                    </div>
+                `;
+            }).join('');
+            
+            content.innerHTML = html;
+        }
+
+        // ==================== 发布标签选择 ====================
+        function initPublishTags() {
+            document.querySelectorAll('#publishActivityTags .tag').forEach(tag => {
+                tag.onclick = function() {
+                    this.classList.toggle('selected');
+                };
+            });
+
+            document.querySelectorAll('#publishBubbleTags .tag').forEach(tag => {
+                tag.onclick = function() {
+                    const isGroup = this.dataset.tag === 'group';
+                    
+                    document.querySelectorAll('#publishBubbleTags .tag').forEach(t => {
+                        t.classList.remove('selected');
+                    });
+                    this.classList.add('selected');
+
+                    if (isGroup) {
+                        document.getElementById('normalPublishForm').style.display = 'none';
+                        document.getElementById('groupPublishForm').style.display = 'block';
+                    } else {
+                        document.getElementById('normalPublishForm').style.display = 'block';
+                        document.getElementById('groupPublishForm').style.display = 'none';
+                    }
+                };
+            });
+        }
+
+        // 🆕 发布位置选择
+        function initPublishLocationSelect() {
+            // 普通帖子位置选择
+            document.getElementById('useCurrentLocationBtn').onclick = () => {
+                publishUseCurrentLocation = true;
+                publishManualLocation = null;
+                document.getElementById('useCurrentLocationBtn').classList.add('active');
+                document.getElementById('useManualLocationBtn').classList.remove('active');
+                document.getElementById('manualLocationInput').style.display = 'none';
+                document.getElementById('manualLocationSuggestions').style.display = 'none';
+                document.getElementById('selectedLocationDisplay').textContent = '📍 当前位置';
+            };
+
+            document.getElementById('useManualLocationBtn').onclick = () => {
+                publishUseCurrentLocation = false;
+                document.getElementById('useCurrentLocationBtn').classList.remove('active');
+                document.getElementById('useManualLocationBtn').classList.add('active');
+                document.getElementById('manualLocationInput').style.display = 'block';
+                document.getElementById('selectedLocationDisplay').textContent = '📍 请输入地址';
+            };
+
+            document.getElementById('manualLocationInput').oninput = searchManualLocation;
+
+            // 群聊位置选择
+            document.getElementById('groupUseCurrentLocationBtn').onclick = () => {
+                groupPublishUseCurrentLocation = true;
+                groupPublishManualLocation = null;
+                document.getElementById('groupUseCurrentLocationBtn').classList.add('active');
+                document.getElementById('groupUseManualLocationBtn').classList.remove('active');
+                document.getElementById('groupManualLocationInput').style.display = 'none';
+                document.getElementById('groupManualLocationSuggestions').style.display = 'none';
+                document.getElementById('groupSelectedLocationDisplay').textContent = '📍 当前位置';
+            };
+
+            document.getElementById('groupUseManualLocationBtn').onclick = () => {
+                groupPublishUseCurrentLocation = false;
+                document.getElementById('groupUseCurrentLocationBtn').classList.remove('active');
+                document.getElementById('groupUseManualLocationBtn').classList.add('active');
+                document.getElementById('groupManualLocationInput').style.display = 'block';
+                document.getElementById('groupSelectedLocationDisplay').textContent = '📍 请输入地址';
+            };
+
+            document.getElementById('groupManualLocationInput').oninput = searchGroupManualLocation;
+        }
+
+        function searchManualLocation() {
+            const input = document.getElementById('manualLocationInput').value.trim();
+            const suggestionsDiv = document.getElementById('manualLocationSuggestions');
+            
+            if (!input) {
+                suggestionsDiv.innerHTML = '';
+                suggestionsDiv.style.display = 'none';
+                return;
+            }
+
+            suggestionsDiv.style.display = 'block';
+
+            if (USE_SERVER && SERVER_URL) {
+                fetch(`${SERVER_URL}/api/search?keyword=${encodeURIComponent(input)}`)
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.status === 0 && data.data && data.data.length > 0) {
+                            const html = data.data.slice(0, 5).map(item => {
+                                const distance = currentLocalCenter ? calculateDistance(
+                                    currentLocalCenter.lat || currentLocalCenter.getLat(),
+                                    currentLocalCenter.lng || currentLocalCenter.getLng(),
+                                    item.location.lat,
+                                    item.location.lng
+                                ) : 0;
+                                
+                                if (distance > 800) {
+                                    return `<div class="suggestion-item" style="color: #999;">${item.title} - 距离过远(${Math.round(distance)}米)</div>`;
+                                }
+                                
+                                return `<div class="suggestion-item" data-location='${JSON.stringify(item)}'>${item.title} - ${item.address || ''}</div>`;
+                            }).join('');
+                            suggestionsDiv.innerHTML = html;
+                            
+                            document.querySelectorAll('#manualLocationSuggestions .suggestion-item').forEach(el => {
+                                el.onclick = function() {
+                                    if (this.dataset.location) {
+                                        const item = JSON.parse(this.dataset.location);
+                                        publishManualLocation = new qq.maps.LatLng(item.location.lat, item.location.lng);
+                                        document.getElementById('selectedLocationDisplay').textContent = `📍 ${item.title}`;
+                                        document.getElementById('manualLocationInput').value = item.title;
+                                        suggestionsDiv.style.display = 'none';
+                                    }
+                                };
+                            });
+                        } else {
+                            suggestionsDiv.innerHTML = '<div class="suggestion-item" style="color: #999;">未找到相关地点</div>';
+                        }
+                    })
+                    .catch(err => {
+                        suggestionsDiv.innerHTML = '<div class="suggestion-item" style="color: #FF4444;">搜索失败</div>';
+                    });
+            }
+        }
+
+        function searchGroupManualLocation() {
+            const input = document.getElementById('groupManualLocationInput').value.trim();
+            const suggestionsDiv = document.getElementById('groupManualLocationSuggestions');
+            
+            if (!input) {
+                suggestionsDiv.innerHTML = '';
+                suggestionsDiv.style.display = 'none';
+                return;
+            }
+
+            suggestionsDiv.style.display = 'block';
+
+            if (USE_SERVER && SERVER_URL) {
+                fetch(`${SERVER_URL}/api/search?keyword=${encodeURIComponent(input)}`)
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.status === 0 && data.data && data.data.length > 0) {
+                            const html = data.data.slice(0, 5).map(item => {
+                                const distance = currentLocalCenter ? calculateDistance(
+                                    currentLocalCenter.lat || currentLocalCenter.getLat(),
+                                    currentLocalCenter.lng || currentLocalCenter.getLng(),
+                                    item.location.lat,
+                                    item.location.lng
+                                ) : 0;
+                                
+                                if (distance > 800) {
+                                    return `<div class="suggestion-item" style="color: #999;">${item.title} - 距离过远(${Math.round(distance)}米)</div>`;
+                                }
+                                
+                                return `<div class="suggestion-item" data-location='${JSON.stringify(item)}'>${item.title} - ${item.address || ''}</div>`;
+                            }).join('');
+                            suggestionsDiv.innerHTML = html;
+                            
+                            document.querySelectorAll('#groupManualLocationSuggestions .suggestion-item').forEach(el => {
+                                el.onclick = function() {
+                                    if (this.dataset.location) {
+                                        const item = JSON.parse(this.dataset.location);
+                                        groupPublishManualLocation = new qq.maps.LatLng(item.location.lat, item.location.lng);
+                                        document.getElementById('groupSelectedLocationDisplay').textContent = `📍 ${item.title}`;
+                                        document.getElementById('groupManualLocationInput').value = item.title;
+                                        suggestionsDiv.style.display = 'none';
+                                    }
+                                };
+                            });
+                        } else {
+                            suggestionsDiv.innerHTML = '<div class="suggestion-item" style="color: #999;">未找到相关地点</div>';
+                        }
+                    })
+                    .catch(err => {
+                        suggestionsDiv.innerHTML = '<div class="suggestion-item" style="color: #FF4444;">搜索失败</div>';
+                    });
+            }
+        }
+
+        // ==================== 筛选功能 ====================
+        function initFilterTags() {
+            document.querySelectorAll('#filterActivityTags .tag, #filterBubbleTags .tag').forEach(tag => {
+                tag.onclick = function() {
+                    this.classList.toggle('selected');
+                };
+            });
+        }
+
+        function applyFilter() {
+            const selectedActivity = Array.from(document.querySelectorAll('#filterActivityTags .tag.selected'))
+                .map(tag => tag.dataset.tag);
+            const selectedBubble = Array.from(document.querySelectorAll('#filterBubbleTags .tag.selected'))
+                .map(tag => tag.dataset.tag);
+
+            console.log('筛选条件 - 活动类型:', selectedActivity, '气泡类型:', selectedBubble);
+
+            localBubbles.forEach(item => {
+                if (item.marker) item.marker.setMap(null);
+                if (item.label) item.label.setMap(null);
+            });
+            localBubbles = [];
+
+            allBubbles.forEach(bubble => {
+                if (bubble.locationKey !== currentLocationKey) return;
+
+                let matchActivity = selectedActivity.length === 0 || 
+                    (bubble.activityTags && bubble.activityTags.some(tag => selectedActivity.includes(tag)));
+                let matchBubble = selectedBubble.length === 0 || selectedBubble.includes(bubble.type);
+
+                if (matchActivity && matchBubble) {
+                    createBubbleOnMap(localMap, localBubbles, bubble, false);
+                }
+            });
+
+            closeModal('filterModal');
+            showNetworkStatus('筛选已应用', 1500);
+        }
+
+        function clearFilter() {
+            document.querySelectorAll('#filterActivityTags .tag, #filterBubbleTags .tag').forEach(tag => {
+                tag.classList.remove('selected');
+            });
+
+            localBubbles.forEach(item => {
+                if (item.marker) item.marker.setMap(null);
+                if (item.label) item.label.setMap(null);
+            });
+            localBubbles = [];
+
+            allBubbles.forEach(bubble => {
+                if (bubble.locationKey === currentLocationKey) {
+                    createBubbleOnMap(localMap, localBubbles, bubble, false);
+                }
+            });
+
+            closeModal('filterModal');
+            showNetworkStatus('筛选已清除', 1500);
+        }
+
+        // ==================== 好友功能 ====================
+        function initVirtualFriends() {
+            const virtualFriends = [
+                { id: 'friend1', nickname: '张三', avatar: '👨', status: '在线' },
+                { id: 'friend2', nickname: '李四', avatar: '👩', status: '离线' },
+                { id: 'friend3', nickname: '王五', avatar: '👦', status: '在线' }
+            ];
+            
+            friendsList = virtualFriends;
+            saveLocalData();
+        }
+
+        function loadFriendsList() {
+            loadInboxContent('friends');
+        }
+
+        function loadInboxContent(tab) {
+            const list = document.getElementById('inboxList');
+            
+            switch(tab) {
+                case 'likes':
+                    list.innerHTML = '<p style="text-align: center; color: #7da0ca; padding: 35px 0; font-size: 14px;">暂无点赞收藏</p>';
+                    break;
+                case 'comments':
+                    list.innerHTML = '<p style="text-align: center; color: #7da0ca; padding: 35px 0; font-size: 14px;">暂无评论@</p>';
+                    break;
+                case 'friends':
+                    if (friendsList.length === 0) {
+                        list.innerHTML = '<p style="text-align: center; color: #7da0ca; padding: 35px 0; font-size: 14px;">暂无好友</p>';
+                    } else {
+                        const html = friendsList.map(friend => `
+                            <div class="friend-item" onclick="openFriendChat('${friend.id}', '${friend.nickname}')">
+                                <div class="friend-avatar">${friend.avatar}</div>
+                                <div class="friend-info">
+                                    <div class="friend-name">${friend.nickname}</div>
+                                    <div class="friend-status">${friend.status}</div>
+                                </div>
+                            </div>
+                        `).join('');
+                        list.innerHTML = html;
+                    }
+                    break;
+                case 'chats':
+                    list.innerHTML = '<p style="text-align: center; color: #7da0ca; padding: 35px 0; font-size: 14px;">暂无私聊</p>';
+                    break;
+            }
+        }
+
+        function searchFriend() {
+            const keyword = document.getElementById('searchFriendInput').value.trim().toLowerCase();
+            const resultsDiv = document.getElementById('searchFriendResults');
+            
+            if (!keyword) {
+                resultsDiv.innerHTML = '';
+                return;
+            }
+
+            const results = friendsList.filter(f => 
+                f.nickname.toLowerCase().includes(keyword) || f.id.toLowerCase().includes(keyword)
+            );
+
+            if (results.length === 0) {
+                resultsDiv.innerHTML = '<p style="text-align: center; color: #999; padding: 20px;">未找到相关用户</p>';
+            } else {
+                const html = results.map(friend => `
+                    <div class="friend-item">
+                        <div class="friend-avatar">${friend.avatar}</div>
+                        <div class="friend-info">
+                            <div class="friend-name">${friend.nickname}</div>
+                            <div class="friend-status">ID: ${friend.id}</div>
+                        </div>
+                    </div>
+                `).join('');
+                resultsDiv.innerHTML = html;
+            }
+        }
+
+        function loadFriendSelector() {
+            const list = document.getElementById('friendSelectorList');
+            
+            if (friendsList.length === 0) {
+                list.innerHTML = '<p style="text-align: center; color: #999; padding: 20px;">暂无好友</p>';
+                return;
+            }
+
+            const html = friendsList.map(friend => `
+                <div class="friend-selector-item">
+                    <input type="checkbox" value="${friend.id}">
+                    <div class="friend-avatar" style="width: 35px; height: 35px; font-size: 16px;">${friend.avatar}</div>
+                    <div class="friend-info">
+                        <div class="friend-name">${friend.nickname}</div>
+                    </div>
+                </div>
+            `).join('');
+            
+            list.innerHTML = html;
+        }
+
+        function confirmCreateGroup() {
+            const selectedFriends = Array.from(document.querySelectorAll('#friendSelectorList input[type="checkbox"]:checked'))
+                .map(cb => cb.value);
+
+            if (selectedFriends.length === 0) {
+                showNetworkStatus('请选择至少一位好友', 2000);
+                return;
+            }
+
+            const groupName = document.getElementById('groupChatName').value.trim() || '群聊';
+            console.log('创建群聊:', groupName, '成员:', selectedFriends);
+            
+            closeModal('createGroupModal');
+            showNetworkStatus('群聊创建成功', 2000);
+        }
+
+        function openFriendChat(friendId, friendName) {
+            currentChatFriend = { id: friendId, nickname: friendName };
+            document.getElementById('friendChatName').textContent = friendName;
+            
+            closeModal('inboxModal');
+            openModal('friendChatModal');
+        }
+
+        function sendFriendChatMessage() {
+            const input = document.getElementById('friendChatInput');
+            const message = input.value.trim();
+            
+            if (!message || !currentChatFriend) return;
+
+            const container = document.getElementById('friendChatMessages');
+            const div = document.createElement('div');
+            div.className = 'chat-message';
+            div.innerHTML = `
+                <div class="nickname">${currentUser.nickname}</div>
+                <div class="content">${message}</div>
+            `;
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+
+            input.value = '';
+        }
+
+        function visitUserProfile() {
+            showNetworkStatus('功能开发中', 1500);
+        }
+
+        // ==================== 设置功能 ====================
+        function changeAvatar() {
+            const newAvatar = prompt('请输入新头像 Emoji：');
+            if (newAvatar && currentUser) {
+                currentUser.avatar = newAvatar;
+                updateProfileDisplay();
+                saveLocalData();
+                showNetworkStatus('头像已更新', 1500);
+            }
+        }
+
+        function changeNickname() {
+            const newNickname = prompt('请输入新昵称：');
+            if (newNickname && newNickname.trim() && currentUser) {
+                currentUser.nickname = newNickname.trim();
+                updateProfileDisplay();
+                saveLocalData();
+                showNetworkStatus('昵称已更新', 1500);
+            }
+        }
+
+        function changeBackground() {
+            showNetworkStatus('功能开发中', 1500);
+        }
+
+        function changeBio() {
+            showNetworkStatus('功能开发中', 1500);
+        }
+
+        function changeGender() {
+            showNetworkStatus('功能开发中', 1500);
+        }
+
+        function changeBirthday() {
+            showNetworkStatus('功能开发中', 1500);
+        }
+
+        function changeRegion() {
+            showNetworkStatus('功能开发中', 1500);
+        }
+
+        function realNameAuth() {
+            showNetworkStatus('功能开发中', 1500);
+        }
+
+        function merchantAuth() {
+            showNetworkStatus('功能开发中', 1500);
+        }
+    </script>
+</body>
+</html>
